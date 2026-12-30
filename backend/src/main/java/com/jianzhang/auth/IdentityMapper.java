@@ -7,7 +7,6 @@ import org.apache.ibatis.annotations.Update;
 
 @Mapper
 interface IdentityMapper {
-  record Profile(long id, String loginName, String displayName, String roleCode) {}
 
   record Credential(long id, String passwordHash, String status, int authVersion) {
     @Override

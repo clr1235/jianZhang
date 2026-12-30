@@ -1,12 +1,12 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { readSession, submitAction, type SessionState, type Action } from '../api/auth'
-import { useScopeStore } from './scope'
+import { useCatalogStore } from './catalog'
 
 export const useSessionStore = defineStore('session', () => {
   const state = ref<SessionState>()
   const user = computed(() => state.value?.user)
-  const scope = useScopeStore()
+  const catalog = useCatalogStore()
   const busy = ref(false)
   const error = ref('')
   const message = ref('')
@@ -16,14 +16,14 @@ export const useSessionStore = defineStore('session', () => {
   async function load() {
     try {
       const next = await readSession()
-      if (user.value?.id !== next.user?.id) scope.replaceStores([])
+      if (user.value?.id !== next.user?.id) catalog.clear()
       if (user.value && !next.user && !message.value) error.value = '登录已失效，请重新登录。'
       state.value = next
       offline.value = false
     } catch {
       offline.value = true
       state.value = undefined
-      scope.replaceStores([])
+      catalog.clear()
     }
   }
 

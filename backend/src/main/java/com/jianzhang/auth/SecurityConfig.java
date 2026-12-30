@@ -44,6 +44,8 @@ class SecurityConfig {
                     .permitAll()
                     .requestMatchers("/api/auth/state", "/api/auth/setup", "/api/auth/login")
                     .permitAll()
+                    .requestMatchers("/api/settings/**")
+                    .hasRole("ADMIN")
                     .anyRequest()
                     .authenticated())
         .exceptionHandling(

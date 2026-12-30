@@ -118,9 +118,18 @@ class AuthTest {
       return state;
     }
 
+    JsonNode get(String endpoint) throws Exception {
+      var response =
+          client.send(
+              HttpRequest.newBuilder(URI.create(base).resolve(endpoint)).GET().build(),
+              HttpResponse.BodyHandlers.ofString());
+      assertEquals(200, response.statusCode());
+      return json.readTree(response.body());
+    }
+
     void post(String endpoint, String body, int expected) throws Exception {
       var request =
-          HttpRequest.newBuilder(URI.create(base + endpoint))
+          HttpRequest.newBuilder(URI.create(base).resolve(endpoint))
               .header("Content-Type", "application/json");
       if (csrf != null) {
         request.header("X-CSRF-TOKEN", csrf);

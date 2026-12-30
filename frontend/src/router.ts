@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { useSessionStore } from './stores/session'
+import { useCatalogStore } from './stores/catalog'
 import AuthForm from './views/AuthForm.vue'
 import WorkspaceLayout from './views/WorkspaceLayout.vue'
 import WorkspaceHome from './views/WorkspaceHome.vue'
@@ -13,6 +14,12 @@ export const router = createRouter({
       component: WorkspaceLayout,
       children: [
         { path: '', component: WorkspaceHome },
+        ...(['stores', 'sites'] as const).map((kind) => ({
+          path: 'settings/' + kind,
+          component: () => import('./views/SettingsView.vue'),
+          props: { kind },
+          meta: { admin: true },
+        })),
         { path: 'account', component: AuthForm },
       ],
     },
@@ -27,4 +34,6 @@ router.beforeEach(async (to, from) => {
   if (session.offline) return true
   if (!session.user && to.path !== '/login') return '/login'
   if (session.user && to.path === '/login') return '/'
+  if (to.meta.admin && session.user?.roleCode !== 'ADMIN') return '/'
+  if (session.user) await useCatalogStore().load()
 })

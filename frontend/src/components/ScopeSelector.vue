@@ -4,7 +4,7 @@ import { Shop, Location } from '@element-plus/icons-vue'
 import { useScopeStore } from '../stores/scope'
 
 const scope = useScopeStore()
-const store = computed({ get: () => scope.storeId, set: scope.selectStore })
+const store = computed({ get: () => scope.storeId, set: scope.chooseStore })
 </script>
 
 <template>

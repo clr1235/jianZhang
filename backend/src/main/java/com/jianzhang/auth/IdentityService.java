@@ -1,6 +1,5 @@
 package com.jianzhang.auth;
 
-import com.jianzhang.auth.IdentityMapper.Profile;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Locale;

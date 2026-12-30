@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCatalogStore } from './stores/catalog'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from './stores/session'
 
@@ -10,7 +11,9 @@ async function reconnect() {
   await session.refresh()
   if (session.offline) return
   if (!session.user) await router.replace('/login')
-  else if (route.path === '/login') await router.replace('/')
+  else if (route.path === '/login' || (route.meta.admin && session.user.roleCode !== 'ADMIN'))
+    await router.replace('/')
+  else await useCatalogStore().load()
 }
 </script>
 

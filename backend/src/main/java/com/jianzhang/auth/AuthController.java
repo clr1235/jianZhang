@@ -1,7 +1,6 @@
 package com.jianzhang.auth;
 
 import com.jianzhang.api.ApiError;
-import com.jianzhang.auth.IdentityMapper.Profile;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;

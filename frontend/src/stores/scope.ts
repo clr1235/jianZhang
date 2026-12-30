@@ -10,6 +10,7 @@ export interface StoreOption {
   id: number
   name: string
   sites: Site[]
+  defaultSiteId?: number | null
 }
 
 export const useScopeStore = defineStore('scope', () => {
@@ -34,10 +35,16 @@ export const useScopeStore = defineStore('scope', () => {
     if (!sites.value.some((site) => site.id === siteId.value)) siteId.value = null
   }
 
+  function chooseStore(id: number | null) {
+    selectStore(id)
+    const preferred = stores.value.find((store) => store.id === id)?.defaultSiteId
+    siteId.value = sites.value.find((site) => site.id === preferred)?.id ?? null
+  }
+
   function replaceStores(options: StoreOption[]) {
     stores.value = options
     selectStore(storeId.value)
   }
 
-  return { stores, storeId, sites, siteId, selectStore, replaceStores }
+  return { stores, storeId, sites, siteId, selectStore, chooseStore, replaceStores }
 })

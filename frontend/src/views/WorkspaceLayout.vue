@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { House, Lock, SwitchButton } from '@element-plus/icons-vue'
+import { House, Setting, Lock, SwitchButton } from '@element-plus/icons-vue'
 import BrandMark from '../components/BrandMark.vue'
+import { useCatalogStore } from '../stores/catalog'
 import ScopeSelector from '../components/ScopeSelector.vue'
 import { useSessionStore } from '../stores/session'
 
 const session = useSessionStore()
+const catalog = useCatalogStore()
 const router = useRouter()
 
 async function logout() {
@@ -20,6 +22,12 @@ async function logout() {
       <BrandMark />
       <nav aria-label="主导航">
         <RouterLink to="/"><House />工作台</RouterLink>
+        <RouterLink
+          v-if="session.user.roleCode === 'ADMIN'"
+          to="/settings/stores"
+          :class="{ active: $route.meta.admin }"
+          ><Setting />系统设置</RouterLink
+        >
         <RouterLink to="/account"><Lock />账号安全</RouterLink>
       </nav>
     </aside>
@@ -33,7 +41,10 @@ async function logout() {
     </header>
     <main>
       <p v-if="session.error && $route.path === '/'" role="alert">{{ session.error }}</p>
-      <RouterView />
+      <p v-if="catalog.error" role="alert">
+        {{ catalog.error }} <button @click="catalog.load()">重新加载</button>
+      </p>
+      <RouterView v-else :key="$route.path" />
     </main>
   </div>
 </template>
@@ -81,6 +92,7 @@ button svg {
   width: 19px;
   height: 19px;
 }
+nav .active,
 nav .router-link-exact-active {
   background: #ddf6f1;
   color: #007b70;
@@ -180,6 +192,15 @@ main {
   }
   header {
     justify-content: space-between;
+  }
+  aside {
+    flex-wrap: wrap;
+  }
+  nav {
+    gap: 2px;
+  }
+  nav a {
+    padding: 8px 5px;
   }
   nav svg {
     display: none;

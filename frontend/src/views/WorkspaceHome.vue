@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { useSessionStore } from '../stores/session'
+import { useCatalogStore } from '../stores/catalog'
 import { useScopeStore } from '../stores/scope'
 
 const session = useSessionStore()
+const catalog = useCatalogStore()
 const scope = useScopeStore()
 </script>
 
@@ -42,20 +44,25 @@ const scope = useScopeStore()
       <path d="M43 126c-22-9-19-31-11-26 4 3 7 8 8 15 3-25 21-16 3 11" fill="#42b6a3" />
     </svg>
     <template v-if="session.user?.roleCode === 'ADMIN'">
-      <h2>还没有店铺</h2>
-      <p>先添加亚马逊店铺，再为店铺选择已开通的站点。</p>
-      <details>
-        <summary>查看店铺设置指引</summary>
-        <p>
-          店铺管理开放后，在「系统设置 →
-          店铺管理」中添加店铺，填写店铺名称并关联站点。保存后，即可在顶部切换店铺和站点。
-        </p>
-      </details>
+      <h2>{{ catalog.data.stores.length ? '暂无启用的店铺' : '还没有店铺' }}</h2>
+      <p>先维护亚马逊站点，再为店铺选择已开通的站点。</p>
+      <RouterLink v-if="!catalog.available.length" to="/settings/sites">去设置站点 →</RouterLink>
+      <RouterLink v-else to="/settings/stores">去管理店铺 →</RouterLink>
     </template>
     <template v-else>
       <h2>暂无可访问的店铺</h2>
       <p>请联系管理员为你分配店铺。</p>
     </template>
+  </section>
+  <section v-else>
+    <h2>{{ scope.stores.find((store) => store.id === scope.storeId)?.name ?? '全部店铺' }}</h2>
+    <p>
+      {{ scope.sites.find((site) => site.id === scope.siteId)?.name ?? '全部站点' }} ·
+      可在顶部切换查看范围
+    </p>
+    <RouterLink v-if="session.user?.roleCode === 'ADMIN'" to="/settings/stores"
+      >管理店铺和站点 →</RouterLink
+    >
   </section>
 </template>
 <style scoped>
@@ -84,22 +91,10 @@ p {
   margin: 0;
   line-height: 1.8;
 }
-details {
-  margin-top: 22px;
-  max-width: 440px;
-}
-summary {
-  cursor: pointer;
+a {
   color: #00796e;
+  margin-top: 20px;
   font-weight: 600;
-  list-style-position: inside;
-}
-details p {
-  margin-top: 14px;
-  background: #f0f8f8;
-  padding: 16px;
-  text-align: left;
-  border-radius: 10px;
-  font-size: 14px;
+  text-decoration: none;
 }
 </style>
