@@ -27,3 +27,7 @@ coverage/
 .idea/
 *.iml
 *.swp
+
+# Project-local toolchains and Maven build output
+/.tools/
+/backend/target/
