@@ -11,7 +11,10 @@ export default defineConfig(
   vue.configs['flat/recommended'],
   {
     files: ['**/*.vue'],
-    languageOptions: { parserOptions: { parser: tseslint.parser } },
+    languageOptions: {
+      globals: { SubmitEvent: 'readonly', HTMLFormElement: 'readonly', FormData: 'readonly' },
+      parserOptions: { parser: tseslint.parser },
+    },
   },
   prettier,
 )

@@ -1,4 +1,10 @@
 spring:
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+  session:
+    timeout: 30m
+    jdbc:
+      initialize-schema: never
   datasource:
     url: ${JIANZHANG_DB_URL}
     username: ${JIANZHANG_DB_USER}
@@ -18,3 +24,12 @@ spring:
 mybatis:
   configuration:
     map-underscore-to-camel-case: true
+
+server:
+  port: ${SERVER_PORT:18083}
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${JIANZHANG_COOKIE_SECURE:true}

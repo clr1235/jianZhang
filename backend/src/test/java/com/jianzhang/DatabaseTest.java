@@ -28,14 +28,15 @@ class DatabaseTest {
   void upgradesEmptyDatabaseOnlyOnce() throws IOException {
     try (var database = EmbeddedPostgres.start()) {
       var first = startAndReadHistory(database);
-      assertEquals(List.of("001", "002"), first.stream().map(Migration::version).toList());
+      assertEquals(
+          List.of("001", "002", "003", "004"), first.stream().map(Migration::version).toList());
       assertEquals(first, startAndReadHistory(database));
     }
   }
 
   private record Migration(String version, java.util.Date installedOn) {}
 
-  private List<Migration> startAndReadHistory(EmbeddedPostgres database) {
+  static StandardEnvironment isolatedEnvironment() {
     // Do not inherit real datasource or Flyway settings from the developer's machine.
     var environment = new StandardEnvironment();
     environment
@@ -44,9 +45,13 @@ class DatabaseTest {
     environment
         .getPropertySources()
         .remove(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME);
+    return environment;
+  }
+
+  private List<Migration> startAndReadHistory(EmbeddedPostgres database) {
     try (var app =
         new SpringApplicationBuilder(JianZhangApplication.class)
-            .environment(environment)
+            .environment(isolatedEnvironment())
             .web(WebApplicationType.NONE)
             .run(
                 "--spring.datasource.url=" + database.getJdbcUrl("postgres", "postgres"),

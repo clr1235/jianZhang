@@ -1,6 +1,6 @@
 # 简账 · jianZhang
 
-面向亚马逊卖家的订单与收支管理系统。第 02 步已接入 PostgreSQL 18 并建立接口约定。前端仍为空白页，后端启动后持续运行，当前没有业务表和业务接口。
+面向亚马逊卖家的订单与收支管理系统。第 03 步已实现首位管理员设置、登录、改密和退出。登录后仅显示账号安全页。
 
 ## 工程与版本
 
@@ -55,6 +55,24 @@
 应用启动时自动执行 `backend/src/main/resources/db/migration/` 中的迁移。历史表位于 public。V001 创建 jianzhang，V002 在其中定义金额和汇率类型。后续只新增递增版本的迁移文件，先建被引用对象，再建外键。不要修改已执行的迁移。应用连接默认优先查找 jianzhang，迁移 SQL 显式写出 schema。
 
 `./scripts/check.sh` 无需提供上述变量。JUnit 使用 Zonky 2.2.3 启动临时 PostgreSQL 18.7，自动分配端口，测试结束后关闭。请用普通用户执行，首次运行需要下载本机适用的数据库二进制包。接口探针只在测试源码中提供。
+
+## 首次设置管理员
+
+1. 配置上面的数据库变量。为后端单独设置 `JIANZHANG_SETUP_SECRET`，使用密码管理器生成 32 至 256 个字符的随机密钥。不要将密钥放在前端变量、命令参数或仓库文件中。未配置有效密钥时禁止初始化。
+2. 仅在本机 HTTP 调试时，设置 `JIANZHANG_COOKIE_SECURE=false` 和 `SERVER_ADDRESS=127.0.0.1`。HTTPS 环境保持 Secure 默认开启。启动后端 JAR，默认端口 18083。在 frontend 中执行 `pnpm dev` 并打开 Vite 输出的本地地址。Vite 将 /api 代理到本机 18083。若通过 SERVER_PORT 更换后端端口，同步修改开发代理。
+3. 在空库的首次设置页输入密钥、登录名和 12 至 128 个字符的密码。应用会将登录名去除首尾空白并转为小写。成功后移除初始化环境变量，重启后端。只要库中已有账号就不能重复初始化。
+
+V003 新增 app_user 和只追加的 audit_event，店铺外键待店铺表建立后补齐。V004 按 Spring Session JDBC 的 PostgreSQL 结构建立会话表。密码使用带盐 PBKDF2 摘要。会话空闲 30 分钟过期，Cookie 使用 HttpOnly 和 SameSite=Lax。每次请求复核账号状态和授权版本，修改密码后所有旧会话在下一次访问时失效。
+
+| 接口 | 行为 |
+| --- | --- |
+| GET /api/auth/state | 获取初始化状态、当前用户公开字段和 CSRF 令牌 |
+| POST /api/auth/setup | 空库创建管理员，提交 secret、login、password |
+| POST /api/auth/login | 提交 login、password，登录成功后更换会话 |
+| POST /api/auth/password | 校验 current 并设置 replacement，仅限本人 |
+| POST /api/auth/logout | 使当前会话失效 |
+
+POST 请求通过 X-CSRF-TOKEN 传递最新令牌。登录、退出和改密后重新读取状态。审计记录涵盖初始化、登录、退出、改密和已知账号验证失败。未验证成功的登录尝试按系统事件记录，不归因于被尝试的账号。不要启用请求正文、SQL 参数或敏感请求头的日志。
 
 ## 接口约定
 
