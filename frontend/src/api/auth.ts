@@ -12,7 +12,7 @@ export async function readSession(): Promise<SessionState> {
   return response.json()
 }
 
-type Action =
+export type Action =
   | { path: 'setup'; body: { login: string; secret: string; password: string } }
   | { path: 'login'; body: { login: string; password: string } }
   | { path: 'password'; body: { current: string; replacement: string } }
