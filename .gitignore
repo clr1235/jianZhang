@@ -1,0 +1,29 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.key
+*.p12
+*.pfx
+
+# Local data and backups
+*.sqlite
+*.sqlite3
+*.db
+/backups/
+
+# Dependencies and generated output
+node_modules/
+.venv/
+__pycache__/
+dist/
+build/
+coverage/
+*.log
+
+# Editors and OS
+.DS_Store
+.idea/
+*.iml
+*.swp
