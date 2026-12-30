@@ -40,6 +40,8 @@ class SecurityConfig {
         .authorizeHttpRequests(
             rules ->
                 rules
+                    .requestMatchers("/", "/index.html", "/assets/**")
+                    .permitAll()
                     .requestMatchers("/api/auth/state", "/api/auth/setup", "/api/auth/login")
                     .permitAll()
                     .anyRequest()

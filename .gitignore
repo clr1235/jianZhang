@@ -31,3 +31,5 @@ coverage/
 # Project-local toolchains and Maven build output
 /.tools/
 /backend/target/
+
+/deploy/target/

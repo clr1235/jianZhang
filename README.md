@@ -1,6 +1,6 @@
 # 简账 · jianZhang
 
-面向亚马逊卖家的订单与收支管理系统。第 04 步已建立后台主框架。登录后进入工作台，通过侧栏进入账号安全页。
+面向亚马逊卖家的订单与收支管理系统。第 05 步已加入[本地部署验证和云端配置](deploy/README.md)。登录后进入工作台，通过侧栏进入账号安全页。
 
 ## 工程与版本
 
@@ -59,7 +59,7 @@
 ## 首次设置管理员
 
 1. 配置上面的数据库变量。为后端单独设置 `JIANZHANG_SETUP_SECRET`，使用密码管理器生成 32 至 256 个字符的随机密钥。不要将密钥放在前端变量、命令参数或仓库文件中。未配置有效密钥时禁止初始化。
-2. 仅在本机 HTTP 调试时，设置 `JIANZHANG_COOKIE_SECURE=false` 和 `SERVER_ADDRESS=127.0.0.1`。HTTPS 环境保持 Secure 默认开启。启动后端 JAR，默认端口 18083。在 frontend 中执行 `pnpm dev` 并打开 Vite 输出的本地地址。Vite 将 /api 代理到本机 18083。若通过 SERVER_PORT 更换后端端口，同步修改开发代理。
+2. 仅在本机 HTTP 调试时，设置 `JIANZHANG_COOKIE_SECURE=false` 和 `SERVER_ADDRESS=127.0.0.1`。HTTPS 环境保持 Secure 默认开启。启动后端 JAR，默认端口 18083。在 frontend 中执行 `pnpm dev` 并打开 Vite 输出的本地地址。Vite 将 /api 代理到本机 18083。若通过 PORT 或 SERVER_PORT 更换后端端口，同步修改开发代理。
 3. 在空库的首次设置页输入密钥、登录名和 12 至 128 个字符的密码。应用会将登录名去除首尾空白并转为小写。成功后移除初始化环境变量，重启后端。只要库中已有账号就不能重复初始化。
 
 V003 新增 app_user 和只追加的 audit_event，店铺外键待店铺表建立后补齐。V004 按 Spring Session JDBC 的 PostgreSQL 结构建立会话表。密码使用带盐 PBKDF2 摘要。会话空闲 30 分钟过期，Cookie 使用 HttpOnly 和 SameSite=Lax。每次请求复核账号状态和授权版本，修改密码后所有旧会话在下一次访问时失效。

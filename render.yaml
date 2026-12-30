@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: jianzhang-trial
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: "off"
+    healthCheckPath: /index.html
+    envVars:
+      - key: JIANZHANG_DB_URL
+        sync: false
+      - key: JIANZHANG_DB_USER
+        sync: false
+      - key: JIANZHANG_DB_PASSWORD
+        sync: false
+      - key: JIANZHANG_SETUP_SECRET
+        sync: false
+      - key: JIANZHANG_COOKIE_SECURE
+        value: "true"

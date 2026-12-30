@@ -19,5 +19,9 @@ fi
 )
 (
   cd backend
-  ./mvnw -B -ntp clean verify
+  case "${1:-}" in
+    "") ./mvnw -B -ntp clean verify ;;
+    --deployment) ./mvnw -B -ntp -Pdeployment clean verify ;;
+    *) echo "Usage: ./scripts/check.sh [--deployment]" >&2; exit 2 ;;
+  esac
 )

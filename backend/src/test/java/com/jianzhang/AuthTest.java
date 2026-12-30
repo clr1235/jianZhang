@@ -95,7 +95,7 @@ class AuthTest {
     }
   }
 
-  private static class Browser implements AutoCloseable {
+  static class Browser implements AutoCloseable {
     private final String base;
     private final HttpClient client =
         HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
