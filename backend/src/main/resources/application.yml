@@ -1,0 +1,20 @@
+spring:
+  datasource:
+    url: ${JIANZHANG_DB_URL}
+    username: ${JIANZHANG_DB_USER}
+    password: ${JIANZHANG_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-init-sql: SET search_path TO jianzhang, public
+  flyway:
+    default-schema: public
+    validate-migration-naming: true
+    clean-disabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true

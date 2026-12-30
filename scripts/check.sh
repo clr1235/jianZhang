@@ -20,5 +20,4 @@ fi
 (
   cd backend
   ./mvnw -B -ntp clean verify
-  "${JAVA_HOME:+$JAVA_HOME/bin/}java" -jar target/jianzhang-backend-*.jar
 )
