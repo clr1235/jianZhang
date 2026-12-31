@@ -1,0 +1,41 @@
+CREATE TABLE jianzhang.sales_order (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  store_id bigint NOT NULL,
+  marketplace_id bigint NOT NULL,
+  amazon_order_no varchar(64) NOT NULL CHECK (btrim(amazon_order_no)<>''),
+  ordered_on date NOT NULL,
+  fulfillment varchar(8) NOT NULL DEFAULT 'FBM' CHECK (fulfillment='FBM'),
+  currency varchar(3) NOT NULL,
+  rate_effective_on date,
+  rate_to_cny jianzhang.exchange_rate CHECK (rate_to_cny>0),
+  sales_total jianzhang.amount NOT NULL CHECK (sales_total>=0),
+  platform_fee jianzhang.amount CHECK (platform_fee>=0),
+  note varchar(1000),
+  created_by bigint NOT NULL REFERENCES jianzhang.app_user,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_by bigint NOT NULL REFERENCES jianzhang.app_user,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  version integer NOT NULL DEFAULT 1 CHECK (version>0),
+  FOREIGN KEY (store_id,marketplace_id) REFERENCES jianzhang.store_site(store_id,marketplace_id),
+  UNIQUE (store_id,marketplace_id,amazon_order_no)
+);
+
+CREATE TABLE jianzhang.sales_item (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  order_id bigint NOT NULL REFERENCES jianzhang.sales_order,
+  line_no integer NOT NULL CHECK (line_no>0),
+  sku_id bigint REFERENCES jianzhang.product_sku,
+  seller_sku varchar(100),
+  product_name varchar(160) NOT NULL CHECK (btrim(product_name)<>''),
+  quantity integer NOT NULL CHECK (quantity>0),
+  line_total jianzhang.amount NOT NULL CHECK (line_total>=0),
+  attributes jsonb NOT NULL CHECK (jsonb_typeof(attributes)='object'),
+  check_mode varchar(12) NOT NULL CHECK (check_mode IN ('BASIC','SPEC')),
+  required_attributes jsonb NOT NULL CHECK (jsonb_typeof(required_attributes)='array'),
+  mapping_id bigint REFERENCES jianzhang.purchase_mapping,
+  sale_pieces integer NOT NULL CHECK (sale_pieces>0),
+  pack_pieces integer NOT NULL CHECK (pack_pieces>0),
+  CHECK ((check_mode='SPEC')=(jsonb_array_length(required_attributes)>0)),
+  CHECK (sku_id IS NULL OR seller_sku IS NOT NULL),
+  UNIQUE (order_id,line_no)
+);
