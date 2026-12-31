@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Shop, Location, User } from '@element-plus/icons-vue'
+import { Shop, Location, User, Coin } from '@element-plus/icons-vue'
 import '../views/settings.css'
 </script>
 <template>
   <nav aria-label="系统设置">
     <RouterLink to="/settings/stores"><Shop />店铺管理</RouterLink>
     <RouterLink to="/settings/sites"><Location />站点管理</RouterLink>
+    <RouterLink to="/settings/rates"><Coin />汇率管理</RouterLink>
     <RouterLink to="/settings/members"><User />用户管理</RouterLink>
   </nav>
 </template>
