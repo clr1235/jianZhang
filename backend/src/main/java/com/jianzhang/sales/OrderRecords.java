@@ -16,6 +16,7 @@ final class OrderRecords {
   enum Status {
     MISSING_RATE,
     MISSING_FEE,
+    PURCHASED,
     AWAITING_PURCHASE
   }
 
@@ -51,7 +52,8 @@ final class OrderRecords {
       Instant createdAt,
       Instant updatedAt,
       int version,
-      String products) {}
+      String products,
+      boolean purchased) {}
 
   record ItemRow(
       long id,

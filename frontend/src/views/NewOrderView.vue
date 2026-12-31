@@ -43,6 +43,7 @@ const busy = ref(false)
 const error = ref('')
 const saved = ref('')
 const complete = ref(false)
+const savedId = ref<number>()
 const exchange = ref<Exchange>()
 const rateError = ref('')
 const loadingRate = ref(false)
@@ -128,6 +129,7 @@ async function save(another: boolean) {
   saved.value = ''
   try {
     const result = await sales.save(draft.value, session.state!.csrfToken)
+    savedId.value = result.id
     const receipt =
       '已保存 ' +
       result.orderNo +
@@ -162,6 +164,7 @@ function saveNext() {
       <p v-if="saved" role="status">{{ saved }}</p>
       <section v-if="complete">
         <h2>订单已保存</h2>
+        <RouterLink :to="'/sales/' + savedId">查看订单并录入国内采购 →</RouterLink>
         <div><button class="primary" @click="clear">继续新增</button></div>
       </section>
       <form v-else ref="form" @submit.prevent="save(false)">

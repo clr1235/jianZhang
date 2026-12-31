@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { House, Box, Tickets, Setting, Lock, SwitchButton } from '@element-plus/icons-vue'
+import {
+  House,
+  ShoppingCart,
+  Box,
+  Tickets,
+  Setting,
+  Lock,
+  SwitchButton,
+} from '@element-plus/icons-vue'
 import BrandMark from '../components/BrandMark.vue'
 import { useCatalogStore } from '../stores/catalog'
 import ScopeSelector from '../components/ScopeSelector.vue'
@@ -25,6 +33,7 @@ async function logout() {
         <RouterLink to="/sales" :class="{ active: $route.path.startsWith('/sales/') }"
           ><Tickets />销售订单</RouterLink
         >
+        <RouterLink to="/purchases"><ShoppingCart />国内采购</RouterLink>
         <RouterLink to="/products"><Box />商品管理</RouterLink>
         <RouterLink
           v-if="session.user.roleCode === 'ADMIN'"

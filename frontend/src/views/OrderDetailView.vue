@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { useSessionStore } from '../stores/session'
 import { blankItem, totals, type Order } from '../api/sales'
 import { records, orderStatus, draftFrom, OrderError, type Detail } from '../api/orderRecords'
+import PurchasePanel from '../components/PurchasePanel.vue'
 import SalesItemEditor from '../components/SalesItemEditor.vue'
 import './settings.css'
 
@@ -224,6 +225,7 @@ onMounted(reload)
           </div>
         </section>
       </div>
+      <PurchasePanel v-if="!draft" :order="detail" :store-id="header.storeId" @changed="reload" />
       <section class="history">
         <h2>改动记录</h2>
         <article v-for="(event, index) in detail.history" :key="index">

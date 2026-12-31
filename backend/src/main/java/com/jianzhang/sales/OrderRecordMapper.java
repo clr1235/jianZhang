@@ -34,7 +34,7 @@ interface OrderRecordMapper {
       o.currency,o.sales_total,o.platform_fee,o.rate_effective_on,o.rate_to_cny,o.note,
       creator.display_name AS creator,editor.display_name AS editor,o.created_at,o.updated_at,o.version,
       (SELECT string_agg(i.product_name || ' × ' || i.quantity,'、' ORDER BY i.line_no)
-       FROM sales_item i WHERE i.order_id=o.id) AS products
+       FROM sales_item i WHERE i.order_id=o.id) AS products, EXISTS(SELECT FROM purchase_order p WHERE p.sales_order_id=o.id) AS purchased
     """;
   String FILTERS =
       """
@@ -45,7 +45,8 @@ interface OrderRecordMapper {
     AND CASE coalesce(#{f.status},'ALL')
       WHEN 'MISSING_RATE' THEN o.rate_to_cny IS NULL
       WHEN 'MISSING_FEE' THEN o.platform_fee IS NULL
-      WHEN 'AWAITING_PURCHASE' THEN o.rate_to_cny IS NOT NULL AND o.platform_fee IS NOT NULL
+      WHEN 'PURCHASED' THEN EXISTS(SELECT FROM purchase_order p WHERE p.sales_order_id=o.id)
+      WHEN 'AWAITING_PURCHASE' THEN NOT EXISTS(SELECT FROM purchase_order p WHERE p.sales_order_id=o.id) AND o.rate_to_cny IS NOT NULL AND o.platform_fee IS NOT NULL
       ELSE true END
     AND (#{f.keyword}='' OR strpos(lower(o.amazon_order_no),lower(#{f.keyword}))>0 OR EXISTS (
       SELECT FROM sales_item i WHERE i.order_id=o.id AND

@@ -246,6 +246,68 @@ class SalesOrderTest {
     }
   }
 
+  @Test
+  void linksPurchasesWithoutCopyingCosts() throws Exception {
+    withStore(this::checkPurchases);
+  }
+
+  private void checkPurchases(
+      String url, JdbcTemplate sql, AuthTest.Browser admin, String credentials) throws Exception {
+    String api = "/api/purchases";
+    String input =
+        """
+      {"storeId":1,"purchaseNo":"P01","purchasedOn":"2026-01-03","total":"35.50",
+       "items":[{"name":"杯","actualSpec":"灰","quantity":2},{"name":"滤勺","quantity":1}]}
+      """;
+    sql.update(
+        """
+        INSERT INTO app_user(login_name,display_name,role_code,status,password_hash,created_by,updated_by)
+        SELECT 'staff','成员','OPERATOR','ACTIVE',password_hash,1,1 FROM app_user WHERE id=1
+        """);
+    sql.update("INSERT INTO store_access(store_id,user_id,created_by,updated_by) VALUES(1,2,1,1)");
+    try (var staff = new AuthTest.Browser(url)) {
+      staff.state();
+      staff.post("login", credentials.replace("admin", "staff"), 204);
+      staff.state();
+      staff.post(ORDERS, ORDER, 201);
+      admin.post(ORDERS, ORDER.replace("7352104", "7352105"), 201);
+      staff.post(api, input, 201);
+      admin.post(api, input.replace("P01", "P02"), 201);
+      assertEquals(1, staff.get(api + "?unlinked=true").get("total").asInt());
+      staff.get(api + "/2", 404);
+      String link = "{\"version\":1,\"salesOrderId\":1}";
+      staff.post(api + "/2/link", link, 404);
+      staff.post(api + "/1/link", link.replace("Id\":1", "Id\":2"), 404);
+      staff.post(api + "/1/link", link, 204);
+      admin.post(api + "/2/link", link, 409);
+      admin.post(api + "/1/link", link.replace("version\":1", "version\":2"), 409);
+      assertEquals(2, staff.get(api + "/1").get("items").size());
+      assertEquals(2, sql.queryForObject("SELECT count(*) FROM purchase_order", Integer.class));
+      assertEquals(1, staff.get(ORDERS + "?status=PURCHASED").get("total").asInt());
+      String edit =
+          input
+              .replace(
+                  "\"storeId\"",
+                  "\"version\":2,\"salesOrderId\":1,\"goods\":\"30\",\"freight\":\"5.50\",\"storeId\"")
+              .replace("\"name\":\"杯\"", "\"id\":1,\"salesItemId\":2,\"name\":\"杯\"")
+              .replace("\"name\":\"滤勺\"", "\"id\":2,\"name\":\"滤勺\"");
+      staff.put(api + "/1", edit.replace("5.50\",\"storeId", "6.50\",\"storeId"), 409);
+      staff.put(api + "/1", edit.replace("salesItemId\":2", "salesItemId\":3"), 409);
+      staff.put(api + "/1", edit, 200);
+      staff.post(api + "/1/link", "{\"version\":3}", 204);
+      var original = staff.get(api + "/1");
+      assertEquals(true, original.get("items").get(0).get("salesItemId").isNull());
+      assertEquals("35.5000", original.get("header").get("total").asString());
+      admin.post(api + "/2/link", link, 204);
+      staff.post(api + "/2/link", "{\"version\":2}", 404);
+      sql.update("UPDATE store_access SET enabled=false");
+      staff.get(api + "/1", 404);
+      staff.get(api + "/2", 404);
+      admin.post(api, input.replace("storeId\":1", "storeId\":2").replace("P01", "P03"), 201);
+      admin.post(api + "/3/link", link, 404);
+    }
+  }
+
   private void race(AuthTest.Browser admin, AuthTest.Browser staff) throws Exception {
     String order = ORDER.replace("7352104", "7352105");
     var barrier = new CyclicBarrier(2);

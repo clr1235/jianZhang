@@ -31,7 +31,7 @@ class DatabaseTest {
       assertEquals(
           List.of(
               "001", "002", "003", "004", "005", "006", "007", "008", "009", "010", "011", "012",
-              "013"),
+              "013", "014"),
           first.stream().map(Migration::version).toList());
       assertEquals(first, startAndReadHistory(database));
     }
