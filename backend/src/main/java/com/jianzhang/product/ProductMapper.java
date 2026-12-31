@@ -34,6 +34,10 @@ interface ProductMapper {
   String ROWS =
       """
     SELECT p.id,p.store_id,p.marketplace_id,p.product_name,p.check_mode,p.required_attributes::text,
+      (SELECT count(*)::int FROM purchase_mapping pm JOIN common_ref c ON c.id=pm.platform_id
+        WHERE pm.sku_id=v.id AND pm.status='CONFIRMED' AND c.enabled) AS source_count,
+      CASE WHEN #{f.admin} THEN (SELECT count(*)::int FROM purchase_mapping pm
+        WHERE pm.sku_id=v.id AND pm.status='PENDING') ELSE 0 END AS pending_count,
       p.enabled AS product_enabled,p.version,v.id AS variant_id,v.seller_sku,v.enabled,v.attributes::text
     """
           + SCOPE

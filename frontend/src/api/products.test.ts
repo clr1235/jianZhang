@@ -7,6 +7,8 @@ const row: Entry = {
   name: '水杯',
   mode: 'BASIC',
   requiredAttributes: [],
+  sourceCount: 0,
+  pendingCount: 0,
   productEnabled: true,
   version: 4,
   variant: { id: 5, enabled: true, sku: 'CUP', attributes: { 容量: '500 mL' } },

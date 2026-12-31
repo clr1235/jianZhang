@@ -13,6 +13,8 @@ export interface Entry {
   name: string
   mode: Mode
   requiredAttributes: string[]
+  sourceCount: number
+  pendingCount: number
   productEnabled: boolean
   version: number
   variant: Variant

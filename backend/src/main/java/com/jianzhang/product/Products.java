@@ -52,6 +52,8 @@ final class Products {
       String name,
       Mode mode,
       String requiredAttributes,
+      int sourceCount,
+      int pendingCount,
       boolean productEnabled,
       int version,
       long id,
@@ -66,6 +68,8 @@ final class Products {
       String name,
       Mode mode,
       List<String> requiredAttributes,
+      int sourceCount,
+      int pendingCount,
       boolean productEnabled,
       int version,
       Variant variant) {}

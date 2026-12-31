@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { Box } from '@element-plus/icons-vue'
 import { useScopeStore } from '../stores/scope'
 import { useSessionStore } from '../stores/session'
+import PurchaseSources from '../components/PurchaseSources.vue'
 import ProductEditor from '../components/ProductEditor.vue'
 import {
   products,
@@ -19,6 +20,7 @@ const session = useSessionStore()
 const admin = computed(() => session.user?.roleCode === 'ADMIN')
 const keyword = ref('')
 const mode = ref<Mode | ''>('')
+const selected = ref<Entry>()
 const draft = ref<Draft>()
 const rows = ref<Entry[]>([])
 const page = ref(1)
@@ -69,10 +71,15 @@ function load(target = 1, message = '') {
 watch(
   () => [scope.storeId, scope.siteId],
   () => {
+    selected.value = undefined
     if (!draft.value) void load()
   },
   { immediate: true },
 )
+function closeSources() {
+  selected.value = undefined
+  return load(page.value)
+}
 function resetSearch() {
   keyword.value = ''
   mode.value = ''
@@ -116,8 +123,14 @@ function save() {
 </script>
 <template>
   <div class="settings products">
+    <PurchaseSources
+      v-if="selected"
+      :product="selected"
+      :scope-name="scopeName(selected.storeId, selected.marketplaceId)"
+      @close="closeSources"
+    />
     <ProductEditor
-      v-if="draft && admin"
+      v-else-if="draft && admin"
       v-model="draft"
       :scope-name="scopeName(draft.storeId, draft.marketplaceId)"
       :busy="busy"
@@ -164,7 +177,8 @@ function save() {
         <div v-if="rows.length" class="records">
           <div class="record labels">
             <span>商品名称 / 店铺站点</span><span>销售 SKU</span><span>自定义属性</span
-            ><span>核对方式</span><span>状态</span><span v-if="admin">操作</span>
+            ><span>核对方式</span><span>状态</span><span>采购来源</span
+            ><span v-if="admin">操作</span>
           </div>
           <div v-for="row in rows" :key="row.variant.id" class="record">
             <div class="name">
@@ -191,6 +205,10 @@ function save() {
             <span :class="{ on: row.productEnabled && row.variant.enabled }">{{
               !row.productEnabled ? '商品停用' : row.variant.enabled ? '在用' : '变体停用'
             }}</span>
+            <button class="on" @click="selected = row">
+              {{ row.sourceCount ? row.sourceCount + ' 个来源' : '查看来源'
+              }}<small v-if="row.pendingCount">{{ row.pendingCount }} 待审核</small>
+            </button>
             <button v-if="admin" class="on" :disabled="busy" @click="edit(row.productId)">
               编辑
             </button>
@@ -221,7 +239,7 @@ function save() {
 }
 .record {
   display: grid;
-  grid-template-columns: 1.6fr 1.1fr 1.5fr 1fr 0.7fr 66px;
+  grid-template-columns: 1.6fr 1.1fr 1.5fr 1fr 0.7fr 92px 60px;
   gap: 12px;
   align-items: center;
   padding: 16px 12px;
@@ -267,6 +285,10 @@ function save() {
   padding: 5px 9px;
   width: fit-content;
   font-size: 13px;
+}
+.record button small {
+  display: block;
+  color: #995300;
 }
 .record button {
   padding-inline: 8px;

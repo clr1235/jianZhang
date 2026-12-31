@@ -55,6 +55,8 @@ class ProductService {
         row.name(),
         row.mode(),
         json.readValue(row.requiredAttributes(), new TypeReference<List<String>>() {}),
+        row.sourceCount(),
+        row.pendingCount(),
         row.productEnabled(),
         row.version(),
         variant);
