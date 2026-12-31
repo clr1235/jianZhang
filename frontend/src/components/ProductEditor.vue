@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { blankVariant, type Draft } from '../api/products'
+import ProductRulePanel from './ProductRulePanel.vue'
 const draft = defineModel<Draft>({ required: true })
 defineProps<{ busy: boolean; error: string; scopeName: string }>()
 defineEmits<{ save: []; cancel: [] }>()
@@ -83,6 +84,9 @@ defineEmits<{ save: []; cancel: [] }>()
           </button>
         </div>
       </div>
+    </section>
+    <ProductRulePanel v-model="draft" />
+    <section class="footer">
       <p v-if="error" role="alert">{{ error }}</p>
       <div class="actions">
         <button type="button" :disabled="busy" @click="$emit('cancel')">取消</button
@@ -95,6 +99,10 @@ defineEmits<{ save: []; cancel: [] }>()
 form {
   max-width: 960px;
   margin: 0 auto;
+}
+.footer .actions {
+  border: 0;
+  padding: 0;
 }
 .variant {
   display: grid;

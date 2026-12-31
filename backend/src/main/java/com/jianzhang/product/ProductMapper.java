@@ -33,7 +33,7 @@ interface ProductMapper {
     """;
   String ROWS =
       """
-    SELECT p.id,p.store_id,p.marketplace_id,p.product_name,p.check_mode,
+    SELECT p.id,p.store_id,p.marketplace_id,p.product_name,p.check_mode,p.required_attributes::text,
       p.enabled AS product_enabled,p.version,v.id AS variant_id,v.seller_sku,v.enabled,v.attributes::text
     """
           + SCOPE
@@ -60,20 +60,22 @@ interface ProductMapper {
   @Select(
       value =
           """
-    INSERT INTO product(store_id,marketplace_id,product_name,enabled,created_by,updated_by)
-    VALUES(#{i.storeId},#{i.marketplaceId},trim(#{i.name}),#{i.enabled},#{actor},#{actor})
+    INSERT INTO product(store_id,marketplace_id,product_name,enabled,check_mode,required_attributes,created_by,updated_by)
+    VALUES(#{i.storeId},#{i.marketplaceId},trim(#{i.name}),#{i.enabled},
+      #{i.mode},CAST(#{fields} AS jsonb),#{actor},#{actor})
     RETURNING id
     """,
       affectData = true)
-  long create(Input i, long actor);
+  long create(Input i, String fields, long actor);
 
   @Update(
       """
     UPDATE product SET product_name=trim(#{i.name}),enabled=#{i.enabled},updated_by=#{actor},
+      check_mode=#{i.mode},required_attributes=CAST(#{fields} AS jsonb),
       updated_at=now(),version=version+1 WHERE id=#{id} AND version=#{i.version}
       AND store_id=#{i.storeId} AND marketplace_id=#{i.marketplaceId}
     """)
-  int edit(long id, Input i, long actor);
+  int edit(long id, Input i, String fields, long actor);
 
   @Select("SELECT id FROM product_sku WHERE product_id=#{id}")
   List<Long> variantIds(long id);

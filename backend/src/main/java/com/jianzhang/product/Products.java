@@ -24,6 +24,8 @@ final class Products {
       @NotBlank @Size(max = 160) String name,
       @NotNull Boolean enabled,
       @Positive Integer version,
+      @NotNull Mode mode,
+      @NotNull List<@NotBlank @Size(max = 40) String> requiredAttributes,
       @NotEmpty List<@Valid @NotNull Variant> variants) {}
 
   record Variant(
@@ -49,6 +51,7 @@ final class Products {
       long marketplaceId,
       String name,
       Mode mode,
+      String requiredAttributes,
       boolean productEnabled,
       int version,
       long id,
@@ -62,6 +65,7 @@ final class Products {
       long marketplaceId,
       String name,
       Mode mode,
+      List<String> requiredAttributes,
       boolean productEnabled,
       int version,
       Variant variant) {}

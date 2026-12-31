@@ -15,6 +15,7 @@ class ProductTest {
   private static final String INPUT =
       """
     {"storeId":1,"marketplaceId":1,"name":"保温杯","enabled":true,
+    "mode":"SPEC","requiredAttributes":["容量"],
     "variants":[{"sku":"CUP","enabled":true,"attributes":{"容量":"500 mL"}},
     {"sku":"LARGE","enabled":false,"attributes":{}}]}
     """;
@@ -71,7 +72,7 @@ class ProductTest {
         admin.post(BASE, INPUT.replace("500 mL", " "), 400);
         assertEquals(6, admin.get(LIST).get("total").asInt());
         assertEquals(
-            1, admin.get(LIST + "?keyword=cup&mode=UNSET&size=1&page=2").get("items").size());
+            1, admin.get(LIST + "?keyword=cup&mode=SPEC&size=1&page=2").get("items").size());
         assertEquals("保温杯", admin.get(LOOKUP).get(0).get("name").asString());
         assertEquals(
             "水杯",
@@ -90,13 +91,31 @@ class ProductTest {
                 .replace("\"sku\":\"LARGE\"", "\"id\":2,\"sku\":\"LARGE\"")
                 .replace("500 mL", "600 mL");
         admin.post(BASE + "/1", edit.replace("\"id\":2", "\"id\":99"), 409);
+        admin.post(BASE + "/1", edit.replace("SPEC", "BASIC"), 409);
+        admin.post(BASE + "/1", edit.replace("SPEC", "UNSET"), 409);
+        admin.post(BASE + "/1", edit.replace("[\"容量\"]", "[]"), 409);
+        admin.post(BASE + "/1", edit.replace("[\"容量\"]", "[\"容量\",\"容量\"]"), 409);
+        admin.post(BASE + "/1", edit.replace("[\"容量\"]", "[\"尺寸\"]"), 409);
+        admin.post(BASE + "/1", edit.replace("\"enabled\":false", "\"enabled\":true"), 409);
         admin.post(BASE + "/1", edit, 200);
+        assertEquals("容量", admin.get(LOOKUP).get(0).get("requiredAttributes").get(0).asString());
+        String basic =
+            edit.replace("SPEC", "BASIC")
+                .replace("[\"容量\"]", "[]")
+                .replace("\"version\":1", "\"version\":2");
+        admin.post(BASE + "/1", basic, 200);
+        assertEquals(1, admin.get(LIST + "?mode=BASIC&keyword=cup").get("total").asInt());
+        assertEquals(0, admin.get(LOOKUP).get(0).get("requiredAttributes").size());
+        assertEquals(
+            "SPEC",
+            admin.get(LOOKUP.replace("storeId=1", "storeId=2")).get(0).get("mode").asString());
         admin.post(BASE + "/1", edit, 409);
         assertEquals(
             "600 mL",
             admin.get(LOOKUP).get(0).get("variant").get("attributes").get("容量").asString());
         sql.update("UPDATE app_user SET role_code='OPERATOR'");
         admin.post(BASE, INPUT, 403);
+        admin.post(BASE + "/1", basic, 403);
         assertEquals(0, admin.get(LIST).get("total").asInt());
         sql.update(
             "INSERT INTO store_access(store_id,user_id,created_by,updated_by) VALUES(1,1,1,1)");

@@ -85,6 +85,8 @@ function create() {
     marketplaceId: scope.siteId,
     name: '',
     enabled: true,
+    mode: 'UNSET',
+    requiredAttributes: [],
     variants: [blankVariant()],
   }
   error.value = ''
@@ -179,7 +181,13 @@ function save() {
                 >{{ key }} · {{ value }}</span
               ><small v-if="!Object.keys(row.variant.attributes).length">无属性</small>
             </div>
-            <span class="mode">{{ modes[row.mode] }}</span>
+            <div class="rule-label">
+              <span class="mode" :class="{ specified: row.mode === 'SPEC' }">{{
+                modes[row.mode]
+              }}</span><small v-if="row.mode === 'SPEC'">{{
+                ['商品', ...row.requiredAttributes, '数量'].join('、')
+              }}</small>
+            </div>
             <span :class="{ on: row.productEnabled && row.variant.enabled }">{{
               !row.productEnabled ? '商品停用' : row.variant.enabled ? '在用' : '变体停用'
             }}</span>
@@ -242,6 +250,15 @@ function save() {
   color: #008578;
   background: #e5f8f2;
   border-radius: 9px;
+}
+.rule-label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.mode.specified {
+  background: #def6ec;
+  color: #006e60;
 }
 .mode {
   color: #48627f;
