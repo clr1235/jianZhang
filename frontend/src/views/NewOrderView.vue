@@ -152,6 +152,7 @@ function saveNext() {
 </script>
 <template>
   <div class="settings sales">
+    <RouterLink to="/sales">← 返回销售订单</RouterLink>
     <div class="row title">
       <h1>新增销售订单</h1>
       <small>FBM 自发货</small>

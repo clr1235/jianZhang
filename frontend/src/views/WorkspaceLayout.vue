@@ -22,7 +22,9 @@ async function logout() {
       <BrandMark />
       <nav aria-label="主导航">
         <RouterLink to="/"><House />工作台</RouterLink>
-        <RouterLink to="/sales/new"><Tickets />销售订单</RouterLink>
+        <RouterLink to="/sales" :class="{ active: $route.path.startsWith('/sales/') }"
+          ><Tickets />销售订单</RouterLink
+        >
         <RouterLink to="/products"><Box />商品管理</RouterLink>
         <RouterLink
           v-if="session.user.roleCode === 'ADMIN'"
@@ -34,7 +36,7 @@ async function logout() {
       </nav>
     </aside>
     <header>
-      <ScopeSelector v-if="$route.path !== '/sales/new'" /><strong v-else>销售订单</strong>
+      <ScopeSelector v-if="!$route.path.startsWith('/sales/')" /><strong v-else>销售订单</strong>
       <span class="currency">记账币种 CNY</span>
       <RouterLink class="profile" to="/account" title="账号安全">
         <b>{{ session.user.displayName.slice(0, 1) }}</b><span>{{ session.user.displayName }}</span>

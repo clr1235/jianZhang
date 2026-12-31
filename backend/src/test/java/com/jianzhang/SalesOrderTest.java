@@ -3,6 +3,7 @@ package com.jianzhang;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
@@ -46,8 +47,13 @@ class SalesOrderTest {
     "attributes":{"容量":"500 mL"},"quantity":1,"lineTotal":"39.90","salePieces":2,"packPieces":1}]}
     """;
 
-  @Test
-  void freezesItemsAndRestrictsCreation() throws Exception {
+  @FunctionalInterface
+  private interface Scenario {
+    void run(String url, JdbcTemplate sql, AuthTest.Browser admin, String credentials)
+        throws Exception;
+  }
+
+  private void withStore(Scenario scenario) throws Exception {
     String secret = UUID.randomUUID().toString();
     try (var db = EmbeddedPostgres.start();
         var app =
@@ -98,60 +104,145 @@ class SalesOrderTest {
           INSERT INTO fx_rate(currency,effective_on,rate_to_cny,created_by,updated_by)
           VALUES('USD','2026-01-01',7.2,1,1),('USD','2026-01-10',7.3,1,1)
           """);
-        sql.update(
-            """
+        scenario.run(url, sql, admin, credentials);
+      }
+    }
+  }
+
+  @Test
+  void freezesItemsAndRestrictsCreation() throws Exception {
+    withStore(this::checkCreation);
+  }
+
+  private void checkCreation(
+      String url, JdbcTemplate sql, AuthTest.Browser admin, String credentials) throws Exception {
+
+    sql.update(
+        """
           INSERT INTO app_user(login_name,display_name,role_code,status,password_hash,created_by,updated_by)
           SELECT 'staff','成员','OPERATOR','ACTIVE',password_hash,1,1 FROM app_user WHERE id=1
           """);
-        try (var staff = new AuthTest.Browser(url)) {
-          staff.state();
-          staff.post("login", credentials.replace("admin", "staff"), 204);
-          staff.state();
-          staff.post(ORDERS, ORDER, 403);
-          sql.update(
-              "INSERT INTO store_access(store_id,user_id,created_by,updated_by) VALUES(1,2,1,1)");
-          String scope = "?storeId=1&marketplaceId=1";
-          assertEquals(
-              2, staff.get(ORDERS + "/sku" + scope + "&sku=CUP").get(0).get("salePieces").asInt());
-          staff.get(ORDERS + "/sku" + scope + "&sku=LARGE", 409);
-          staff.get(ORDERS + "/exchange?storeId=2&marketplaceId=1&date=2026-01-05", 403);
-          staff.post(ORDERS, ORDER.replace("SPEC", "BASIC"), 409);
-          staff.post(ORDERS, ORDER.replace("保温杯", "改名"), 409);
-          staff.post(ORDERS, ORDER.replace("CUP", ""), 409);
-          staff.post(ORDERS, ORDER.replace("\"skuId\":1,", ""), 409);
-          staff.post(ORDERS, ORDER.replace("10.10", "-1"), 400);
-          assertEquals(0, sql.queryForObject("SELECT count(*) FROM sales_order", Integer.class));
-          staff.post(ORDERS, ORDER.replace("{\"storeId", "{\"createdBy\":1,\"storeId"), 400);
-          var saved = staff.post(ORDERS, ORDER, 201);
-          assertEquals("50.00", saved.get("salesTotal").asString());
-          assertEquals(2, sql.queryForObject("SELECT created_by FROM sales_order", Integer.class));
-          assertEquals(2, sql.queryForObject("SELECT count(*) FROM sales_item", Integer.class));
-          race(admin, staff);
-          sql.update("UPDATE fx_rate SET rate_to_cny=8");
-          sql.update("UPDATE purchase_mapping SET sale_pieces=3");
-          sql.update("UPDATE product_sku SET attributes='{}'");
-          sql.update("UPDATE product SET check_mode='BASIC',required_attributes='[]'");
-          assertEquals(
-              2,
-              sql.queryForObject(
-                  """
+    try (var staff = new AuthTest.Browser(url)) {
+      staff.state();
+      staff.post("login", credentials.replace("admin", "staff"), 204);
+      staff.state();
+      staff.post(ORDERS, ORDER, 403);
+      sql.update(
+          "INSERT INTO store_access(store_id,user_id,created_by,updated_by) VALUES(1,2,1,1)");
+      String scope = "?storeId=1&marketplaceId=1";
+      assertEquals(
+          2, staff.get(ORDERS + "/sku" + scope + "&sku=CUP").get(0).get("salePieces").asInt());
+      staff.get(ORDERS + "/sku" + scope + "&sku=LARGE", 409);
+      staff.get(ORDERS + "/exchange?storeId=2&marketplaceId=1&date=2026-01-05", 403);
+      staff.post(ORDERS, ORDER.replace("SPEC", "BASIC"), 409);
+      staff.post(ORDERS, ORDER.replace("保温杯", "改名"), 409);
+      staff.post(ORDERS, ORDER.replace("CUP", ""), 409);
+      staff.post(ORDERS, ORDER.replace("\"skuId\":1,", ""), 409);
+      staff.post(ORDERS, ORDER.replace("10.10", "-1"), 400);
+      assertEquals(0, sql.queryForObject("SELECT count(*) FROM sales_order", Integer.class));
+      staff.post(ORDERS, ORDER.replace("{\"storeId", "{\"createdBy\":1,\"storeId"), 400);
+      var saved = staff.post(ORDERS, ORDER, 201);
+      assertEquals("50.00", saved.get("salesTotal").asString());
+      assertEquals(2, sql.queryForObject("SELECT created_by FROM sales_order", Integer.class));
+      assertEquals(2, sql.queryForObject("SELECT count(*) FROM sales_item", Integer.class));
+      race(admin, staff);
+      sql.update("UPDATE fx_rate SET rate_to_cny=8");
+      sql.update("UPDATE purchase_mapping SET sale_pieces=3");
+      sql.update("UPDATE product_sku SET attributes='{}'");
+      sql.update("UPDATE product SET check_mode='BASIC',required_attributes='[]'");
+      assertEquals(
+          2,
+          sql.queryForObject(
+              """
               SELECT count(*) FROM sales_item i JOIN sales_order o ON o.id=i.order_id
               WHERE i.sale_pieces=2 AND i.attributes->>'容量'='500 mL' AND i.check_mode='SPEC'
                 AND i.required_attributes->>0='容量' AND o.rate_to_cny=7.2
               """,
-                  Integer.class));
-          String temporary =
-              ORDER.replace("marketplaceId\":1", "marketplaceId\":2").replace("\"skuId\":1,", "");
-          staff.post(ORDERS, temporary, 201);
-          assertEquals(
-              1,
-              sql.queryForObject(
-                  "SELECT count(*) FROM sales_order WHERE rate_to_cny IS NULL AND currency='JPY'",
-                  Integer.class));
-          sql.update("UPDATE store_access SET enabled=false");
-          staff.post(ORDERS, ORDER, 403);
+              Integer.class));
+      String temporary =
+          ORDER.replace("marketplaceId\":1", "marketplaceId\":2").replace("\"skuId\":1,", "");
+      staff.post(ORDERS, temporary, 201);
+      assertEquals(
+          1,
+          sql.queryForObject(
+              "SELECT count(*) FROM sales_order WHERE rate_to_cny IS NULL AND currency='JPY'",
+              Integer.class));
+      sql.update("UPDATE store_access SET enabled=false");
+      staff.post(ORDERS, ORDER, 403);
+    }
+  }
+
+  @Test
+  void protectsSharedStoreEditsAndHistory() throws Exception {
+    withStore(this::checkEdits);
+  }
+
+  private void checkEdits(String url, JdbcTemplate sql, AuthTest.Browser admin, String credentials)
+      throws Exception {
+    for (String login : List.of("chen", "zhou")) {
+      sql.update(
+          """
+            INSERT INTO app_user(login_name,display_name,role_code,status,password_hash,created_by,updated_by)
+            SELECT ?,?,'OPERATOR','ACTIVE',password_hash,1,1 FROM app_user WHERE id=1
+            """,
+          login,
+          login);
+    }
+    sql.update(
+        "INSERT INTO store_access(store_id,user_id,created_by,updated_by) VALUES(1,2,1,1),(1,3,1,1)");
+    try (var chen = new AuthTest.Browser(url);
+        var zhou = new AuthTest.Browser(url)) {
+      for (var browser : List.of(chen, zhou)) {
+        browser.state();
+        browser.post("login", credentials.replace("admin", browser == chen ? "chen" : "zhou"), 204);
+        browser.state();
+        for (int i = 1; i <= 2; i++) {
+          browser.post(
+              ORDERS, ORDER.replace("7352104", (browser == chen ? "111111" : "222222") + i), 201);
         }
+        assertEquals(2, browser.get(ORDERS).get("total").asInt());
       }
+      assertEquals(4, admin.get(ORDERS).get("total").asInt());
+      assertEquals(
+          2,
+          admin
+              .get(ORDERS + "?creator=2&storeId=1&marketplaceId=1&keyword=CUP&size=1")
+              .get("total")
+              .asInt());
+      assertEquals(0, admin.get(ORDERS + "?start=2026-01-06").get("total").asInt());
+      assertEquals(0, admin.get(ORDERS + "?status=MISSING_FEE").get("total").asInt());
+      assertEquals(2, admin.get(ORDERS + "/creators").size());
+      chen.get(ORDERS + "/creators", 403);
+      assertEquals(0, zhou.get(ORDERS + "?keyword=1111111").get("total").asInt());
+      String url1 = ORDERS + "/1";
+      assertEquals(zhou.get(ORDERS + "/999", 404), zhou.get(url1, 404));
+      String edit =
+          "{\"version\":1,\"order\":"
+              + ORDER
+                  .replace("7352104", "1111111")
+                  .replace("{\"name\"", "{\"lineId\":1,\"name\"")
+                  .replace("{\"skuId\"", "{\"lineId\":2,\"skuId\"")
+                  .replace("39.90", "42.00")
+              + "}";
+      zhou.put(url1, edit, 404);
+      chen.put(url1, edit.replace("SPEC", "BASIC"), 409);
+      chen.put(url1, edit.replace("1111111", "2222221"), 409);
+      sql.update("UPDATE fx_rate SET rate_to_cny=9");
+      sql.update("UPDATE product_sku SET attributes='{}'");
+      var result = admin.put(url1, edit, 200);
+      assertEquals("7.2000000000", result.get("header").get("rateToCny").asString());
+      assertEquals(2, result.get("history").size());
+      assertEquals("ORDER_STALE", chen.put(url1, edit, 409).get("code").asString());
+      assertEquals(
+          2, sql.queryForObject("SELECT created_by FROM sales_order WHERE id=1", Integer.class));
+      assertEquals(
+          1, sql.queryForObject("SELECT updated_by FROM sales_order WHERE id=1", Integer.class));
+      chen.put(url1, edit.replace("version\":1", "version\":2").replace("42.00", "43.00"), 200);
+      sql.update("UPDATE store_access SET enabled=false WHERE user_id=2");
+      chen.get(url1, 404);
+      chen.put(url1, edit, 404);
+      assertEquals(0, chen.get(ORDERS).get("total").asInt());
+      assertEquals(3, admin.get(url1).get("history").size());
     }
   }
 

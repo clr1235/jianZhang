@@ -89,7 +89,12 @@ function archive() {
             @keydown.enter.prevent="!item.skuId && search()"
         /></label>
         <button v-if="!item.skuId" type="button" class="on" @click="search">匹配档案</button>
-        <button v-else type="button" class="on" @click="run(() => lookup(item.sku))">
+        <button
+          v-else-if="!item.lineId"
+          type="button"
+          class="on"
+          @click="run(() => lookup(item.sku))"
+        >
           刷新档案
         </button>
       </div>

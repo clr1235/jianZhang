@@ -132,6 +132,17 @@ class AuthTest {
     }
 
     HttpResponse<String> postResponse(String endpoint, String body) throws Exception {
+      return send("POST", endpoint, body);
+    }
+
+    JsonNode put(String endpoint, String body, int expected) throws Exception {
+      var response = send("PUT", endpoint, body);
+      assertEquals(expected, response.statusCode(), endpoint);
+      return json.readTree(response.body());
+    }
+
+    private HttpResponse<String> send(String method, String endpoint, String body)
+        throws Exception {
       var request =
           HttpRequest.newBuilder(URI.create(base).resolve(endpoint))
               .header("Content-Type", "application/json");
@@ -140,7 +151,7 @@ class AuthTest {
       }
       var response =
           client.send(
-              request.POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+              request.method(method, HttpRequest.BodyPublishers.ofString(body)).build(),
               HttpResponse.BodyHandlers.ofString());
       return response;
     }

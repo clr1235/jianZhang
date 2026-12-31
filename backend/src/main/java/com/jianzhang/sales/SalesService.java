@@ -83,10 +83,9 @@ class SalesService {
   @Transactional
   public Saved create(Input input, Profile user) {
     Exchange rate = exchange(input.storeId(), input.marketplaceId(), input.orderedOn(), user);
-    BigDecimal total =
-        input.items().stream().map(Line::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-    if (total.precision() - total.scale() > 15) {
-      throw new Conflict("销售总额超出允许范围");
+    BigDecimal total = total(input);
+    if (input.items().stream().anyMatch(line -> line.lineId() != null)) {
+      throw new Conflict("新增订单不能指定销售行编号");
     }
     String number = input.orderNo().toUpperCase(Locale.ROOT);
     Long id = mapper.create(input, number, rate, total, user.id());
@@ -108,7 +107,16 @@ class SalesService {
     return new Saved(id, number, rate.currency(), total, rate.rateToCny());
   }
 
-  private Snapshot resolve(Input input, Line line) {
+  BigDecimal total(Input input) {
+    BigDecimal total =
+        input.items().stream().map(Line::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+    if (total.precision() - total.scale() > 15) {
+      throw new Conflict("销售总额超出允许范围");
+    }
+    return total;
+  }
+
+  Snapshot resolve(Input input, Line line) {
     String sku = line.sku() == null ? "" : line.sku().strip();
     CatalogRow match =
         sku.isEmpty() ? null : mapper.catalog(input.storeId(), input.marketplaceId(), sku);

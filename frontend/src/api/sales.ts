@@ -18,6 +18,7 @@ interface Snapshot {
   packPieces: number
 }
 export interface Item {
+  lineId?: number
   key: number
   skuId: number | null
   sku: string
@@ -64,8 +65,9 @@ export function serializeItem(item: Item) {
     item.mode === 'SPEC' ? item.attributes.filter((a) => a.required).map((a) => a.name.trim()) : []
   if (item.mode === 'SPEC' && !requiredAttributes.length) throw new Error('请至少选择一个必核属性')
   return {
+    lineId: item.lineId,
     skuId: item.skuId,
-    sku: item.sku.trim(),
+    sku: item.sku.trim() || null,
     name: item.name.trim(),
     quantity: item.quantity,
     lineTotal: item.lineTotal,

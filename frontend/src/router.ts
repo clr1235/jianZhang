@@ -15,6 +15,8 @@ export const router = createRouter({
       component: WorkspaceLayout,
       children: [
         { path: '', component: WorkspaceHome },
+        { path: 'sales', component: () => import('./views/SalesListView.vue') },
+        { path: 'sales/:id(\\d+)', component: () => import('./views/OrderDetailView.vue') },
         { path: 'sales/new', component: () => import('./views/NewOrderView.vue') },
         { path: 'products', component: () => import('./views/ProductsView.vue') },
         ...(['stores', 'sites'] as const).map((kind) => ({

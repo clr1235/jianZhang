@@ -32,6 +32,7 @@ final class Sales {
       @NotEmpty List<@NotNull @Valid Line> items) {}
 
   record Line(
+      @Positive Long lineId,
       @Positive Long skuId,
       @Size(max = 100) String sku,
       @NotBlank @Size(max = 160) String name,
