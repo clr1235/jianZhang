@@ -11,6 +11,14 @@ import org.apache.ibatis.annotations.Update;
 
 @Mapper
 interface CatalogMapper {
+  @Select(
+      """
+      SELECT a.store_id FROM store_access a JOIN app_user u ON u.id=a.user_id
+      JOIN store s ON s.id=a.store_id
+      WHERE a.user_id=#{id} AND a.enabled AND s.enabled AND u.status='ACTIVE' AND u.role_code='OPERATOR'
+      """)
+  List<Long> authorized(long id);
+
   record StoreRow(
       long id, String code, String name, boolean enabled, int version, String fulfillment) {}
 

@@ -119,15 +119,19 @@ class AuthTest {
     }
 
     JsonNode get(String endpoint) throws Exception {
+      return get(endpoint, 200);
+    }
+
+    JsonNode get(String endpoint, int expected) throws Exception {
       var response =
           client.send(
               HttpRequest.newBuilder(URI.create(base).resolve(endpoint)).GET().build(),
               HttpResponse.BodyHandlers.ofString());
-      assertEquals(200, response.statusCode());
+      assertEquals(expected, response.statusCode());
       return json.readTree(response.body());
     }
 
-    void post(String endpoint, String body, int expected) throws Exception {
+    JsonNode post(String endpoint, String body, int expected) throws Exception {
       var request =
           HttpRequest.newBuilder(URI.create(base).resolve(endpoint))
               .header("Content-Type", "application/json");
@@ -138,7 +142,8 @@ class AuthTest {
           client.send(
               request.POST(HttpRequest.BodyPublishers.ofString(body)).build(),
               HttpResponse.BodyHandlers.ofString());
-      assertEquals(expected, response.statusCode(), endpoint + " " + response.body());
+      assertEquals(expected, response.statusCode(), endpoint);
+      return response.body().isBlank() ? null : json.readTree(response.body());
     }
 
     @Override

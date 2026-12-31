@@ -33,13 +33,15 @@ class CatalogService {
 
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public Catalog read(Profile user) {
-    // No operator has a store grant until the authorization module is introduced.
-    if (!"ADMIN".equals(user.roleCode())) {
+    boolean admin = "ADMIN".equals(user.roleCode());
+    var allowed = admin ? Set.<Long>of() : Set.copyOf(mapper.authorized(user.id()));
+    if (!admin && allowed.isEmpty()) {
       return new Catalog(List.of(), List.of(), null);
     }
     var byStore = mapper.links().stream().collect(Collectors.groupingBy(Link::storeId));
     var stores =
         mapper.stores().stream()
+            .filter(row -> admin || allowed.contains(row.id()))
             .map(
                 row -> {
                   var links = byStore.getOrDefault(row.id(), List.of());
@@ -58,7 +60,17 @@ class CatalogService {
                           .orElse(null));
                 })
             .toList();
-    return new Catalog(stores, mapper.sites(), mapper.defaultStore(user.id()));
+    var siteIds =
+        stores.stream().flatMap(store -> store.siteIds().stream()).collect(Collectors.toSet());
+    var sites =
+        mapper.sites().stream()
+            .filter(site -> admin || (site.enabled() && siteIds.contains(site.id())))
+            .toList();
+    Long preferred = mapper.defaultStore(user.id());
+    return new Catalog(
+        stores,
+        sites,
+        admin || (preferred != null && allowed.contains(preferred)) ? preferred : null);
   }
 
   @Transactional

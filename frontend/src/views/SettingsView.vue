@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Shop, Location } from '@element-plus/icons-vue'
+import SettingsNav from '../components/SettingsNav.vue'
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { saveEntry, type StoreDraft, type SiteDraft } from '../api/settings'
@@ -7,7 +7,6 @@ import { useCatalogStore } from '../stores/catalog'
 import { useSessionStore } from '../stores/session'
 import StoreEditor from '../components/StoreEditor.vue'
 import SiteEditor from '../components/SiteEditor.vue'
-import './settings.css'
 
 const props = defineProps<{ kind: 'stores' | 'sites' }>()
 const catalog = useCatalogStore()
@@ -66,10 +65,7 @@ async function save(draft: StoreDraft | SiteDraft) {
 
 <template>
   <div class="settings">
-    <nav aria-label="系统设置">
-      <RouterLink to="/settings/stores"><Shop />店铺管理</RouterLink>
-      <RouterLink to="/settings/sites"><Location />站点管理</RouterLink>
-    </nav>
+    <SettingsNav />
     <div class="row heading">
       <h1>{{ title }}管理</h1>
       <button class="primary" :disabled="busy" @click="select(null)">＋ 新增{{ title }}</button>

@@ -8,6 +8,7 @@ import WorkspaceHome from './views/WorkspaceHome.vue'
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
+    { path: '/activate', component: () => import('./views/ActivateView.vue') },
     { path: '/login', component: AuthForm },
     {
       path: '/',
@@ -20,6 +21,11 @@ export const router = createRouter({
           props: { kind },
           meta: { admin: true },
         })),
+        {
+          path: 'settings/members',
+          component: () => import('./views/MembersView.vue'),
+          meta: { admin: true },
+        },
         { path: 'account', component: AuthForm },
       ],
     },
@@ -31,7 +37,7 @@ router.beforeEach(async (to, from) => {
   const session = useSessionStore()
   if (session.user && from.path !== to.path) session.clearFeedback()
   await session.refresh()
-  if (session.offline) return true
+  if (session.offline || to.path === '/activate') return true
   if (!session.user && to.path !== '/login') return '/login'
   if (session.user && to.path === '/login') return '/'
   if (to.meta.admin && session.user?.roleCode !== 'ADMIN') return '/'

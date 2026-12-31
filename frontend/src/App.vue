@@ -9,7 +9,7 @@ const session = useSessionStore()
 
 async function reconnect() {
   await session.refresh()
-  if (session.offline) return
+  if (session.offline || route.path === '/activate') return
   if (!session.user) await router.replace('/login')
   else if (route.path === '/login' || (route.meta.admin && session.user.roleCode !== 'ADMIN'))
     await router.replace('/')
@@ -25,6 +25,10 @@ async function reconnect() {
       <button @click="reconnect">重新连接</button>
     </section>
   </main>
-  <RouterView v-else-if="session.state && (session.user || route.path === '/login')" />
+  <RouterView
+    v-else-if="
+      session.state && (session.user || route.path === '/login' || route.path === '/activate')
+    "
+  />
   <main v-else class="auth-page" role="status">正在连接简账…</main>
 </template>

@@ -42,7 +42,11 @@ class SecurityConfig {
                 rules
                     .requestMatchers("/", "/index.html", "/assets/**")
                     .permitAll()
-                    .requestMatchers("/api/auth/state", "/api/auth/setup", "/api/auth/login")
+                    .requestMatchers(
+                        "/api/auth/state",
+                        "/api/auth/setup",
+                        "/api/auth/login",
+                        "/api/auth/activate")
                     .permitAll()
                     .requestMatchers("/api/settings/**")
                     .hasRole("ADMIN")
