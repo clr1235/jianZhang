@@ -308,6 +308,78 @@ class SalesOrderTest {
     }
   }
 
+  @Test
+  void pasteHistoryAndRetryRespectPurchaseScope() throws Exception {
+    withStore(this::checkPaste);
+  }
+
+  private void checkPaste(String url, JdbcTemplate sql, AuthTest.Browser admin, String credentials)
+      throws Exception {
+    String api = "/api/purchases";
+    var preview =
+        admin.post(
+            api + "/preview", "{\"text\":\"桌布 140 × 180 / 140 × 200 cm 数量2\\n滤纸 数量1\"}", 200);
+    assertEquals(2, preview.size());
+    assertEquals("REVIEW", preview.get(0).get("status").asString());
+    assertEquals(2, preview.get(0).get("sizes").size());
+    assertEquals("", preview.get(0).get("actualSpec").asString());
+    admin.post(api + "/preview", "{\"text\":\"收件人 张某 13800000000\"}", 409);
+    String input =
+        """
+      {"storeId":1,"purchasedOn":"2026-01-02","total":"10",
+       "items":[{"name":"桌布","quantity":2,"actualSpec":"140 × 180 cm","reason":"供应商确认"}],
+       "sources":[{"index":0,"batchId":"99999999-1111-2222-3333-123456789abc","segment":1,"action":"ADD","raw":"桌布 140 × 180 数量2"}]}
+      """;
+    sql.update(
+        """
+        INSERT INTO app_user(login_name,display_name,role_code,status,password_hash,created_by,updated_by)
+        SELECT 'staff','成员','OPERATOR','ACTIVE',password_hash,1,1 FROM app_user WHERE id=1
+        """);
+    sql.update("INSERT INTO store_access(store_id,user_id,created_by,updated_by) VALUES(1,2,1,1)");
+    try (var staff = new AuthTest.Browser(url)) {
+      staff.state();
+      staff.post("login", credentials.replace("admin", "staff"), 204);
+      staff.state();
+      staff.post(api, input.replace("180 cm", "180"), 409);
+      staff.post(api, input.replace("供应商确认", ""), 409);
+      var result = staff.post(api, input, 201);
+      long id = result.get("header").get("id").asLong();
+      String path = api + "/" + id;
+      assertEquals(id, staff.post(api, input, 201).get("header").get("id").asLong());
+      assertEquals(1, staff.get(api).get("total").asInt());
+      assertEquals("桌布 140 × 180 数量2", admin.get(path).get("history").get(0).get("raw").asString());
+      long row = result.get("items").get(0).get("id").asLong();
+      String edit =
+          """
+        {"version":1,"storeId":1,"purchasedOn":"2026-01-02","total":"10",
+        "items":[{"id":%d,"name":"桌布","quantity":1,"actualSpec":"140 × 180 cm","reason":"少发"}]}
+        """
+              .formatted(row);
+      staff.put(path, edit.replace("少发", ""), 409);
+      staff.put(path, edit, 200);
+      String replacement =
+          input
+              .replace("\"storeId\"", "\"version\":2,\"storeId\"")
+              .replace("ADD", "REPLACE")
+              .replace("99999999", "88888888")
+              .replace("180", "200");
+      staff.put(path, replacement, 200);
+      var detail = staff.put(path, replacement, 200);
+      assertEquals(1, detail.get("items").size());
+      var history = detail.get("history");
+      assertEquals(4, history.size());
+      assertEquals(2, history.get(0).get("initialQuantity").asInt());
+      assertEquals("少发", history.get(1).get("reason").asString());
+      assertEquals("REMOVE", history.get(3).get("action").asString());
+      admin.post(api, input.replace("99999999", "77777777"), 201);
+      assertEquals(1, staff.get(api).get("total").asInt());
+      staff.get(api + "/" + admin.get(api).get("items").get(0).get("id").asLong(), 404);
+      sql.update("UPDATE store_access SET enabled=false");
+      staff.get(path, 404);
+      staff.post(api, input, 404);
+    }
+  }
+
   private void race(AuthTest.Browser admin, AuthTest.Browser staff) throws Exception {
     String order = ORDER.replace("7352104", "7352105");
     var barrier = new CyclicBarrier(2);

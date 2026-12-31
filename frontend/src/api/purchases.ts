@@ -17,14 +17,39 @@ export interface PurchaseRow {
   version: number
   canUnlink: boolean
 }
-interface ActualItem {
-  id?: number
-  salesItemId: number | null
+export interface Values {
   name: string
   actualSpec: string | null
-  quantity: number
+  quantity: number | null
+}
+export interface Candidate extends Values {
+  raw: string
+  sizes: string[]
+  status: 'REVIEW' | 'EXTRACTED'
+  version: string
+}
+export interface Recognition extends Values {
+  itemId: number
+  action: 'ADD' | 'REPLACE' | 'CORRECT' | 'REMOVE'
+  raw: string | null
+  version: string | null
+  initialName: string | null
+  initialSpec: string | null
+  initialQuantity: number | null
+  status: string | null
+  reason: string | null
+  actor: string
+  recordedAt: string
+}
+export interface ActualItem extends Values {
+  id?: number
+  salesItemId: number | null
+  reason?: string | null
+  original?: Values
+  paste?: { batchId: string; segment: number; raw: string; action: 'ADD' | 'REPLACE' }
 }
 export interface PurchaseDetail {
+  history: Recognition[]
   header: PurchaseRow
   items: ActualItem[]
 }
@@ -32,8 +57,33 @@ export type Draft = Omit<PurchaseRow, 'id' | 'version' | 'storeName' | 'orderNo'
   id?: number
   version?: number
   items: ActualItem[]
+  history?: Recognition[]
 }
-export function fromPurchase({ header: h, items }: PurchaseDetail): Draft {
+export function corrected(item: Values, original?: Values) {
+  return (
+    !!original &&
+    (item.name !== original.name ||
+      item.actualSpec !== original.actualSpec ||
+      item.quantity !== original.quantity)
+  )
+}
+export function purchaseBody({ items, ...draft }: Draft) {
+  delete draft.history
+  const sources = items.flatMap((item, index) => (item.paste ? [{ ...item.paste, index }] : []))
+  return {
+    ...draft,
+    items: items.map(({ id, salesItemId, name, actualSpec, quantity, reason }) => ({
+      id,
+      salesItemId,
+      name,
+      actualSpec,
+      quantity,
+      reason,
+    })),
+    sources,
+  }
+}
+export function fromPurchase({ header: h, items, history }: PurchaseDetail): Draft {
   return {
     id: h.id,
     version: h.version,
@@ -47,7 +97,11 @@ export function fromPurchase({ header: h, items }: PurchaseDetail): Draft {
     goods: h.goods,
     freight: h.freight,
     note: h.note,
-    items: items.map((i) => ({ ...i })),
+    history,
+    items: items.map((i) => ({
+      ...i,
+      original: history.some((entry) => entry.itemId === i.id) ? { ...i } : undefined,
+    })),
   }
 }
 export function cost(goods: string | null, freight: string | null) {
@@ -73,6 +127,7 @@ async function request<T>(path: string, method = 'GET', body?: unknown, csrf?: s
   return data
 }
 export const purchases = {
+  preview: (text: string, csrf: string) => request<Candidate[]>('/preview', 'POST', { text }, csrf),
   list(
     storeId: number | null,
     order: number | null,
@@ -87,7 +142,7 @@ export const purchases = {
   },
   detail: (id: number) => request<PurchaseDetail>('/' + id),
   save: ({ id, ...body }: Draft, csrf: string) =>
-    request<PurchaseDetail>(id ? '/' + id : '', id ? 'PUT' : 'POST', body, csrf),
+    request<PurchaseDetail>(id ? '/' + id : '', id ? 'PUT' : 'POST', purchaseBody(body), csrf),
   link: (row: PurchaseRow, salesOrderId: number | null, csrf: string) =>
     request<void>('/' + row.id + '/link', 'POST', { version: row.version, salesOrderId }, csrf),
 }

@@ -2,11 +2,14 @@
 import { computed, ref } from 'vue'
 import type { Reference } from '../api/references'
 import type { Detail } from '../api/orderRecords'
-import { cost, type Draft } from '../api/purchases'
+import PasteEditor from './PasteEditor.vue'
+import RecognitionHistory from './RecognitionHistory.vue'
+import { corrected, cost, type Draft } from '../api/purchases'
 import { useCatalogStore } from '../stores/catalog'
 const draft = defineModel<Draft>({ required: true })
 defineProps<{ options: Reference[]; order?: Detail; busy: boolean }>()
 const emit = defineEmits<{ save: [data: Draft]; cancel: [] }>()
+const pending = ref(false)
 const split = ref(draft.value.goods !== null)
 const total = computed(() =>
   split.value ? cost(draft.value.goods, draft.value.freight) : draft.value.total,
@@ -17,6 +20,7 @@ function toggle() {
   split.value = !split.value
 }
 function submit() {
+  if (pending.value) return
   emit('save', {
     ...draft.value,
     total: total.value,
@@ -144,6 +148,11 @@ function submit() {
         </button>
       </div>
       <small>可先保存成本，稍后按实际采购填写。关联销售行不会自动填入实购规格。</small>
+      <PasteEditor
+        v-model="draft.items"
+        :history="draft.history ?? []"
+        @pending="pending = $event"
+      />
       <div v-for="(item, i) in draft.items" :key="item.id ?? 'new' + i" class="line">
         <div class="pair">
           <label>实购商品<input v-model.trim="item.name" required maxlength="160" /></label>
@@ -171,11 +180,19 @@ function submit() {
             </select></label
           >
         </div>
+        <label v-if="item.paste || corrected(item, item.original)"
+          >修正原因<input
+            v-model.trim="item.reason"
+            :required="corrected(item, item.original)"
+            maxlength="300"
+            placeholder="修改识别结果时必填"
+        /></label>
         <button type="button" @click="draft.items.splice(i, 1)">移除此行</button>
       </div>
+      <RecognitionHistory v-if="draft.history?.length" :history="draft.history" />
       <div class="actions">
         <button type="button" @click="emit('cancel')">取消</button
-        ><button class="primary" :disabled="!draft.storeId || !total">保存采购</button>
+        ><button class="primary" :disabled="pending || !draft.storeId || !total">保存采购</button>
       </div>
     </form>
   </fieldset>

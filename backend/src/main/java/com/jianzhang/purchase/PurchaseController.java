@@ -39,6 +39,11 @@ class PurchaseController {
     return new Scope(user.id(), "ADMIN".equals(user.roleCode()));
   }
 
+  @PostMapping("/preview")
+  java.util.List<PasteParser.Candidate> preview(@Valid @RequestBody Purchases.Preview body) {
+    return PasteParser.preview(body.text());
+  }
+
   @GetMapping
   PageResult<Header> list(
       @AuthenticationPrincipal Profile user,
@@ -92,6 +97,6 @@ class PurchaseController {
   @ExceptionHandler(DuplicateKeyException.class)
   @ResponseStatus(HttpStatus.CONFLICT)
   ApiError duplicate() {
-    return new ApiError("PURCHASE_DUPLICATE", "销售订单已有采购或采购单号重复，请核查");
+    return new ApiError("PURCHASE_DUPLICATE", "采购单号、关联订单或粘贴批次重复，请刷新核查");
   }
 }

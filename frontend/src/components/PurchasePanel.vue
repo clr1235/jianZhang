@@ -11,6 +11,7 @@ import {
 import type { Detail } from '../api/orderRecords'
 import { useSessionStore } from '../stores/session'
 import { useCatalogStore } from '../stores/catalog'
+import RecognitionHistory from './RecognitionHistory.vue'
 import PurchaseForm from './PurchaseForm.vue'
 const props = defineProps<{ order?: Detail; storeId: number | null }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -237,6 +238,7 @@ function link(row: PurchaseRow, target: number | null) {
           order?.items.find((i) => i.lineId === item.salesItemId)?.name || '待指定销售行'
         }}</small>
       </article>
+      <RecognitionHistory v-if="attached.history.length" :history="attached.history" />
       <div class="actions">
         <button
           v-if="attached.header.canUnlink"

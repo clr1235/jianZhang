@@ -6,7 +6,6 @@ import com.jianzhang.purchase.Purchases.Input;
 import com.jianzhang.purchase.Purchases.Line;
 import com.jianzhang.purchase.Purchases.Scope;
 import java.util.List;
-import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
@@ -38,7 +37,7 @@ interface PurchaseMapper {
    AND (NOT #{f.unlinked} OR p.sales_order_id IS NULL)
    AND (#{f.keyword}='' OR strpos(lower(p.purchase_no),lower(#{f.keyword}))>0
      OR strpos(lower(o.amazon_order_no),lower(#{f.keyword}))>0
-     OR EXISTS(SELECT FROM purchase_item i WHERE i.purchase_id=p.id
+     OR EXISTS(SELECT FROM purchase_item i WHERE i.purchase_id=p.id AND NOT i.retired
        AND strpos(lower(i.product_name),lower(#{f.keyword}))>0))
    """;
 
@@ -106,18 +105,20 @@ interface PurchaseMapper {
   void link(long id, Long target, long actor);
 
   @Select(
-      "SELECT id,sales_item_id,product_name,actual_spec,quantity FROM purchase_item WHERE purchase_id=#{id} ORDER BY id")
+      "SELECT id,sales_item_id,product_name,actual_spec,quantity,NULL::text AS reason FROM purchase_item WHERE purchase_id=#{id} AND NOT retired ORDER BY id")
   List<Line> items(long id);
 
   @Select("SELECT id FROM sales_item WHERE order_id=#{orderId}")
   List<Long> salesItems(long orderId);
 
-  @Insert(
-      """
+  @Select(
+      value =
+          """
    INSERT INTO purchase_item(purchase_id,sales_item_id,product_name,actual_spec,quantity)
-   VALUES(#{id},#{line.salesItemId},trim(#{line.name}),#{line.actualSpec},#{line.quantity})
-   """)
-  void add(long id, Line line);
+   VALUES(#{id},#{line.salesItemId},trim(#{line.name}),#{line.actualSpec},#{line.quantity}) RETURNING id
+   """,
+      affectData = true)
+  long add(long id, Line line);
 
   @Update(
       """
@@ -129,8 +130,42 @@ interface PurchaseMapper {
   @Update("UPDATE purchase_item SET sales_item_id=NULL WHERE purchase_id=#{id}")
   void clearMatches(long id);
 
-  @Delete("DELETE FROM purchase_item WHERE purchase_id=#{id} AND id=#{lineId}")
+  @Update("UPDATE purchase_item SET retired=true WHERE purchase_id=#{id} AND id=#{lineId}")
   void remove(long id, long lineId);
+
+  @Select(
+      """
+      SELECT r.item_id,r.action,r.original->>'raw' AS raw,r.original->>'version' AS version,r.original->>'name' AS initial_name,
+       r.original->>'actualSpec' AS initial_spec, (r.original->>'quantity')::integer AS initial_quantity,r.original->>'status' AS status,
+       r.name,r.actual_spec,r.quantity,r.reason,u.display_name,r.recorded_at
+      FROM purchase_recognition r JOIN purchase_item i ON i.id=r.item_id
+      JOIN app_user u ON u.id=r.actor_id WHERE i.purchase_id=#{id} ORDER BY r.id
+      """)
+  List<Purchases.History> history(long id);
+
+  @Select(
+      """
+      SELECT i.purchase_id FROM purchase_recognition r JOIN purchase_item i ON i.id=r.item_id
+      WHERE r.actor_id=#{actor} AND r.batch_id=#{source.batchId} AND r.segment=#{source.segment}
+       AND r.request_hash=#{hash}
+      """)
+  Long replay(long actor, Purchases.Source source, String hash);
+
+  @Insert(
+      """
+      INSERT INTO purchase_recognition(item_id,actor_id,action,batch_id,segment,request_hash,original,
+        name,actual_spec,quantity,reason)
+      VALUES(#{id},#{actor},#{action},#{source.batchId},#{source.segment},#{hash},CAST(#{original} AS jsonb),
+        #{line.name},#{line.actualSpec},#{line.quantity},#{line.reason})
+      """)
+  void record(
+      long id,
+      long actor,
+      String action,
+      Purchases.Source source,
+      String hash,
+      String original,
+      Line line);
 
   @Insert(
       """
