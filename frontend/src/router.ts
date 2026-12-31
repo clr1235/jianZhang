@@ -27,6 +27,11 @@ export const router = createRouter({
           meta: { admin: true },
         },
         {
+          path: 'settings/references',
+          component: () => import('./views/ReferencesView.vue'),
+          meta: { admin: true },
+        },
+        {
           path: 'settings/members',
           component: () => import('./views/MembersView.vue'),
           meta: { admin: true },

@@ -29,7 +29,7 @@ class DatabaseTest {
     try (var database = EmbeddedPostgres.start()) {
       var first = startAndReadHistory(database);
       assertEquals(
-          List.of("001", "002", "003", "004", "005", "006", "007"),
+          List.of("001", "002", "003", "004", "005", "006", "007", "008"),
           first.stream().map(Migration::version).toList());
       assertEquals(first, startAndReadHistory(database));
     }
