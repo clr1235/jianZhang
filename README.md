@@ -1,6 +1,6 @@
 # 简账 · jianZhang
 
-面向亚马逊卖家的订单与收支管理系统。第 10 步已支持收付款账户管理、期初余额与分店铺默认账户。登录后进入工作台，管理员可从侧栏打开系统设置。[本地部署验证和云端配置](deploy/README.md)另见部署说明。
+面向亚马逊卖家的订单与收支管理系统。第 11 步已支持商品档案、销售 SKU 和自定义变体属性。登录后进入工作台，管理员可从侧栏打开系统设置。[本地部署验证和云端配置](deploy/README.md)另见部署说明。
 
 ## 工程与版本
 
@@ -134,6 +134,15 @@ V005 建立 store、marketplace 和 store_site。店铺资料、关联、个人�
 - V009 新增 cash_account 和 account_use。账户与用途在同一事务内保存，通过组合外键保证币种一致，部分唯一索引阻止并发写入重复默认项。
 - 管理员通过 GET 或 POST `/api/settings/accounts` 读取目录或新增账户，POST `/api/settings/accounts/{id}` 带 version 修改。重复默认、同币种重名或版本冲突返回 409。
 - 登录用户通过 GET `/api/accounts/options?storeId=1&currency=CNY&purpose=PURCHASE` 查询可选项。用途代码为 PAYOUT、PURCHASE、FREIGHT、OTHER。只返回账户 ID、脱敏显示名和默认标记。未授权、店铺停用、账户停用或用途不匹配时不返回对应选项。
+
+## 商品档案与销售 SKU
+
+从侧栏「商品管理」进入。管理员先在顶部选择已开通的店铺和站点，再新增商品。每份档案至少保留一个销售 SKU，多个变体分别填写颜色、容量、型号等自定义属性，固定款可留空。编辑表单中的店铺和站点为档案归属，不随顶部筛选切换。已保存的变体只能停用，不能删除。
+
+- V010 新增 product 和 product_sku。SKU 去除首尾空格后按店铺、站点区分大小写精确判重，停用后保留原码。属性以 JSON 对象保存。修改通过商品版本号校验，档案、变体和审计共同提交。
+- GET `/api/products` 按 SKU 分页，可传 storeId、marketplaceId、keyword、mode、page 和 size。名称或 SKU 模糊搜索忽略大小写。核对方式只读，新增时为 UNSET（待设置）。本步没有配置核对规则或采购来源。
+- GET `/api/products/{id}` 返回同一档案可见的变体。GET `/api/products/lookup?storeId=1&marketplaceId=1&sku=CUP` 精确查询在用变体。范围外及未命中均返回空数组。成员仅能查询已授权、已开通且启用的店铺站点下的在用商品和变体。
+- 管理员通过 POST `/api/settings/products` 新增，POST `/api/settings/products/{id}` 提交 version 和完整变体列表修改。SKU 重复、跨商品操作、开通范围或版本冲突返回 409。
 
 ## 接口约定
 

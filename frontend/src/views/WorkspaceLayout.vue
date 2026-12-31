@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { House, Setting, Lock, SwitchButton } from '@element-plus/icons-vue'
+import { House, Box, Setting, Lock, SwitchButton } from '@element-plus/icons-vue'
 import BrandMark from '../components/BrandMark.vue'
 import { useCatalogStore } from '../stores/catalog'
 import ScopeSelector from '../components/ScopeSelector.vue'
@@ -22,6 +22,7 @@ async function logout() {
       <BrandMark />
       <nav aria-label="主导航">
         <RouterLink to="/"><House />工作台</RouterLink>
+        <RouterLink to="/products"><Box />商品管理</RouterLink>
         <RouterLink
           v-if="session.user.roleCode === 'ADMIN'"
           to="/settings/stores"

@@ -15,6 +15,7 @@ export const router = createRouter({
       component: WorkspaceLayout,
       children: [
         { path: '', component: WorkspaceHome },
+        { path: 'products', component: () => import('./views/ProductsView.vue') },
         ...(['stores', 'sites'] as const).map((kind) => ({
           path: 'settings/' + kind,
           component: () => import('./views/SettingsView.vue'),
