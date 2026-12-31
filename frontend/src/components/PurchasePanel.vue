@@ -11,6 +11,7 @@ import {
 import type { Detail } from '../api/orderRecords'
 import { useSessionStore } from '../stores/session'
 import { useCatalogStore } from '../stores/catalog'
+import SpecCheckPanel from './SpecCheckPanel.vue'
 import RecognitionHistory from './RecognitionHistory.vue'
 import PurchaseForm from './PurchaseForm.vue'
 const props = defineProps<{ order?: Detail; storeId: number | null }>()
@@ -238,6 +239,12 @@ function link(row: PurchaseRow, target: number | null) {
           order?.items.find((i) => i.lineId === item.salesItemId)?.name || '待指定销售行'
         }}</small>
       </article>
+      <SpecCheckPanel
+        v-if="order"
+        :key="[order.header.version, attached.header.id, attached.header.version].join('-')"
+        :order="order"
+        :purchase="attached"
+      />
       <RecognitionHistory v-if="attached.history.length" :history="attached.history" />
       <div class="actions">
         <button

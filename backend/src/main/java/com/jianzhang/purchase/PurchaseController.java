@@ -31,12 +31,30 @@ import org.springframework.web.bind.annotation.RestController;
 class PurchaseController {
   private final PurchaseService service;
 
-  PurchaseController(PurchaseService service) {
+  private final SpecCheckService checks;
+
+  PurchaseController(PurchaseService service, SpecCheckService checks) {
+    this.checks = checks;
     this.service = service;
   }
 
   private Scope scope(Profile user) {
     return new Scope(user.id(), "ADMIN".equals(user.roleCode()));
+  }
+
+  @GetMapping("/{id}/spec-checks/{line}")
+  SpecChecks.Context checks(
+      @AuthenticationPrincipal Profile user, @PathVariable long id, @PathVariable long line) {
+    return checks.context(scope(user), id, line);
+  }
+
+  @PostMapping("/{id}/spec-checks/{line}")
+  SpecChecks.History check(
+      @AuthenticationPrincipal Profile user,
+      @PathVariable long id,
+      @PathVariable long line,
+      @Valid @RequestBody SpecChecks.Input input) {
+    return checks.check(scope(user), id, line, input);
   }
 
   @PostMapping("/preview")

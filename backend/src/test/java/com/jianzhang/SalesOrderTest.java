@@ -380,6 +380,76 @@ class SalesOrderTest {
     }
   }
 
+  @Test
+  void checksOnlyCurrentLinesAndKeepsOriginalDecisions() throws Exception {
+    withStore(this::checkSpecifications);
+  }
+
+  private void checkSpecifications(
+      String url, JdbcTemplate sql, AuthTest.Browser admin, String credentials) throws Exception {
+    admin.post(ORDERS, ORDER, 201);
+    admin.post(
+        "/api/purchases",
+        """
+      {"storeId":1,"salesOrderId":1,"platformId":1,"total":"50","purchasedOn":"2026-01-06",
+      "items":[{"salesItemId":1,"name":"滤勺","quantity":1},
+      {"salesItemId":2,"name":"杯","quantity":1,"actualSpec":"0.5 L"},
+      {"salesItemId":2,"name":"杯","quantity":1,"actualSpec":"499.9 mL"}]}
+      """,
+        201);
+    String path = "/api/purchases/1/spec-checks/";
+    String basic =
+        """
+      {"orderVersion":1,"purchaseVersion":1,"items":[{"itemId":1,"verified":true,"packPieces":2}],"tolerances":{}}
+      """;
+    assertEquals(
+        "PASS", admin.post(path + "1", basic, 200).get("snapshot").get("result").asString());
+    assertEquals(
+        "REVIEW",
+        admin
+            .post(path + "1", basic.replace("true", "false"), 200)
+            .get("snapshot")
+            .get("result")
+            .asString());
+    admin.post(path + "2", basic, 409);
+    admin.get(path + "3", 404);
+    String cup =
+        """
+      {"orderVersion":1,"purchaseVersion":1,"items":[
+      {"itemId":2,"verified":true,"packPieces":1,"sourceId":1,"sourceVersion":1},
+      {"itemId":3,"verified":true,"packPieces":1}],"tolerances":{}}
+      """;
+    admin.post(path + "2", cup.replace("sourceId\":1", "sourceId\":2"), 409);
+    admin.post(path + "2", cup.replace("purchaseVersion\":1", "purchaseVersion\":2"), 409);
+    var first = admin.post(path + "2", cup, 200).get("snapshot");
+    assertEquals("PASS", first.get("quantity").get("result").asString());
+    assertEquals("MISMATCH", first.get("result").asString());
+    var allowed = cup.replace("{}", "{\"容量\":\"0.1\"}");
+    assertEquals(
+        "PASS", admin.post(path + "2", allowed, 200).get("snapshot").get("result").asString());
+    var history = admin.get(path + "2").get("history");
+    assertEquals(2, history.size());
+    assertEquals("MISMATCH", history.get(1).get("snapshot").get("result").asString());
+    sql.update(
+        """
+        INSERT INTO app_user(login_name,display_name,role_code,status,password_hash,created_by,updated_by)
+        SELECT 'staff','成员','OPERATOR','ACTIVE',password_hash,1,1 FROM app_user WHERE id=1
+        """);
+    sql.update("INSERT INTO store_access(store_id,user_id,created_by,updated_by) VALUES(1,2,1,1)");
+    try (var staff = new AuthTest.Browser(url)) {
+      staff.state();
+      staff.post("login", credentials.replace("admin", "staff"), 204);
+      staff.state();
+      staff.get(path + "2", 404);
+      staff.post(path + "2", cup, 404);
+      sql.update("UPDATE sales_order SET created_by=2");
+      staff.post(path + "2", allowed, 409);
+      staff.post(path + "2", cup, 200);
+      sql.update("UPDATE store_access SET enabled=false");
+      staff.get(path + "2", 404);
+    }
+  }
+
   private void race(AuthTest.Browser admin, AuthTest.Browser staff) throws Exception {
     String order = ORDER.replace("7352104", "7352105");
     var barrier = new CyclicBarrier(2);

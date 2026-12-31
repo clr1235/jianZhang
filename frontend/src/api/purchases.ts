@@ -114,7 +114,12 @@ export function cost(goods: string | null, freight: string | null) {
   const sum = (units(goods) + units(freight)).toString().padStart(5, '0')
   return sum.slice(0, -4) + '.' + sum.slice(-4)
 }
-async function request<T>(path: string, method = 'GET', body?: unknown, csrf?: string): Promise<T> {
+export async function request<T>(
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  csrf?: string,
+): Promise<T> {
   const response = await fetch('/api/purchases' + path, {
     method,
     cache: 'no-store',
